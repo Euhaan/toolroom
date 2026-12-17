@@ -64,25 +64,42 @@ function gallery(parent, app) {
   const dots = add(middle,"div","","dots");
   const next = add(controls,"button","","next");
   const count = app.screens.length;
-  let current = 0, scroll = 0;
+  let current = 0, scroll = 0, revision = 0;
+  // 한 앱의 이미지만 미리 불러온다. 첫 장을 기준으로 버튼 위치를 고정한다.
+  const images = app.screens.map(([label,file,width,height]) => {
+    const img = new Image(width,height);
+    img.className = "screen";
+    img.draggable = false;
+    img.alt = app.name + " " + label;
+    img.style.setProperty("--ratio",width / height);
+    img.src = "assets/" + file;
+    return img;
+  });
+  full.style.setProperty("--frame",app.screens[0][2] / app.screens[0][3]);
   prev.setAttribute("aria-label","이전 이미지");
   next.setAttribute("aria-label","다음 이미지");
   arrow(prev,"right");
   arrow(next,"right");
   controls.hidden = count < 2;
-  function display(index) {
+  async function display(index) {
     const target = (index + count) % count;
-    const [label,file,width,height] = app.screens[target];
-    const direction = Math.sign(index - current);
+    const request = ++revision;
     current = target;
-    full.replaceChildren();
-    const screen = add(full,"img","","screen");
-    screen.draggable = false;
-    screen.width = width;
-    screen.height = height;
-    screen.src = "assets/" + file;
-    screen.alt = app.name + " " + label;
-    screen.style.setProperty("--shift",direction * 14 + "px");
+    const screen = images[target];
+    if (full.firstChild && full.firstChild !== screen) {
+      try {
+        await screen.decode();
+      } catch {
+        if (request !== revision) return;
+        current = images.indexOf(full.firstChild);
+        caption.textContent = "이미지를 불러오지 못했어요";
+        return;
+      }
+      if (request !== revision || !full.isConnected) return;
+    }
+    // 준비된 그림과 설명을 같은 렌더링 프레임에서 한 번에 바꾼다.
+    if (full.firstChild !== screen) full.replaceChildren(screen);
+    const [label] = app.screens[target];
     caption.textContent = label + "  ·  " + (current+1) + " / " + count;
     Array.from(dots.children).forEach((b,i) => b.setAttribute("aria-current",i===target));
     updateLabel();
@@ -190,7 +207,8 @@ select("전체");
 for (const app of apps) {
   const entry = add($(".updates"),"button");
   entry.setAttribute("aria-haspopup","dialog");
-  add(entry,"strong",app.name + (app.version ? "  v" + app.version : ""));
+  const name = add(entry,"strong",app.name);
+  if (app.version) add(name,"small","v" + app.version);
   add(entry,"span",app.update);
   arrow(add(entry,"b"),"right");
   entry.onclick = () => show(app);
