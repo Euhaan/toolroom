@@ -17,10 +17,28 @@ const apps = [
     ],
     "screens": [
       [
-        "PC",
+        "화면 녹화",
         "record.png",
         844,
         521
+      ],
+      [
+        "파일 열기",
+        "open.png",
+        844,
+        521
+      ],
+      [
+        "타임라인 편집",
+        "editor.png",
+        976,
+        721
+      ],
+      [
+        "내보내기",
+        "export.png",
+        946,
+        853
       ]
     ],
     "requirements": "Windows 10·11 x64, .NET 11 Desktop Runtime",
@@ -53,10 +71,16 @@ const apps = [
         840
       ],
       [
-        "모바일",
+        "모바일 · 다크 모드",
         "geulmaru-mobile.png",
         390,
         844
+      ],
+      [
+        "세로 창",
+        "geulmaru-tall.png",
+        1250,
+        1320
       ]
     ],
     "requirements": "Android 8.0 이상 · Windows 시제품은 x64, .NET Framework 4.8과 Edge 필요",

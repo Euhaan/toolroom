@@ -34,40 +34,103 @@ document.querySelectorAll("[data-arrow]").forEach(el => arrow(el,el.dataset.arro
 document.title = studio;
 document.querySelectorAll("[data-studio]").forEach(el => el.textContent = studio);
 const dialog = $("dialog");
-$("#close").onclick = () => dialog.close();
+const closeButton = $("#close");
+function dismiss() {
+  if (dialog.classList.contains("expanded")) dialog.querySelector(".preview").click();
+  else dialog.close();
+}
+closeButton.onclick = dismiss;
+dialog.oncancel = event => {
+  if (dialog.classList.contains("expanded")) {
+    event.preventDefault();
+    dismiss();
+  }
+};
 dialog.onclick = e => {
   const r = dialog.getBoundingClientRect();
-  if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+  if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dismiss();
 };
 function gallery(parent, app) {
   const box = add(parent,"div","","gallery");
-  const full = add(box,"a","","preview");
-  full.target = "_blank";
-  full.rel = "noopener noreferrer";
-  const controls = add(box,"div","","switcher");
-  controls.setAttribute("role","group");
-  controls.setAttribute("aria-label","화면 선택");
+  box.setAttribute("role","group");
+  box.setAttribute("aria-label",app.name + " 화면 모음");
+  const full = add(box,"button","","preview");
+  const controls = add(box,"div","","pager");
+  const prev = add(controls,"button","","prev");
+  const middle = add(controls,"div","","middle");
+  const caption = add(middle,"span","","caption");
+  caption.setAttribute("aria-live","polite");
+  caption.setAttribute("aria-atomic","true");
+  const dots = add(middle,"div","","dots");
+  const next = add(controls,"button","","next");
+  const count = app.screens.length;
+  let current = 0, scroll = 0;
+  prev.setAttribute("aria-label","이전 이미지");
+  next.setAttribute("aria-label","다음 이미지");
+  arrow(prev,"right");
+  arrow(next,"right");
+  controls.hidden = count < 2;
   function display(index) {
-    const [platform,file,width,height] = app.screens[index];
+    const target = (index + count) % count;
+    const [label,file,width,height] = app.screens[target];
+    const direction = Math.sign(index - current);
+    current = target;
     full.replaceChildren();
-    full.href = "assets/" + file;
-    full.setAttribute("aria-label",app.name + " " + platform + " 화면 크게 보기 (새 탭)");
     const screen = add(full,"img","","screen");
+    screen.draggable = false;
     screen.width = width;
     screen.height = height;
-    screen.src = full.href;
-    screen.alt = app.name + " " + platform + " 시작 화면";
-    const zoom = add(full,"span","","zoom");
-    arrow(zoom,"diagonal");
-    for (const [i,button] of Array.from(controls.children).entries()) {
-      button.setAttribute("aria-pressed",i === index);
-    }
+    screen.src = "assets/" + file;
+    screen.alt = app.name + " " + label;
+    screen.style.setProperty("--shift",direction * 14 + "px");
+    caption.textContent = label + "  ·  " + (current+1) + " / " + count;
+    Array.from(dots.children).forEach((b,i) => b.setAttribute("aria-current",i===target));
+    updateLabel();
   }
-  if (app.screens.length > 1) {
-    app.screens.forEach(([platform],i) => {
-      add(controls,"button",platform).onclick = () => display(i);
-    });
-  } else controls.hidden = true;
+  function updateLabel() {
+    const expanded = dialog.classList.contains("expanded");
+    full.setAttribute("aria-expanded",expanded);
+    full.setAttribute("aria-label",full.firstChild.alt + (expanded ? " 원래 크기로" : " 크게 보기"));
+    closeButton.setAttribute("aria-label",expanded ? "확대 화면 닫기" : "닫기");
+    closeButton.title = closeButton.getAttribute("aria-label") + " (Esc)";
+  }
+  app.screens.forEach(([label],i) => {
+    const b = add(dots,"button","","dot");
+    b.setAttribute("aria-label",label + " 보기");
+    b.onclick = () => display(i);
+  });
+  prev.onclick = () => display(current-1);
+  next.onclick = () => display(current+1);
+  dialog.onkeydown = e => {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    display(current + (e.key==="ArrowLeft" ? -1 : 1));
+  };
+  let start, suppress = false;
+  full.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) { start = null; return; }
+    start = { x:e.clientX, y:e.clientY, id:e.pointerId };
+    suppress = false;
+    full.setPointerCapture(e.pointerId);
+  };
+  full.onpointercancel = () => { start = null; };
+  full.onpointerup = e => {
+    if (start?.id !== e.pointerId) return;
+    const dx = e.clientX-start.x, dy = e.clientY-start.y;
+    start = null;
+    suppress = Math.hypot(dx,dy) > 12;
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy)*1.4) display(current+(dx<0?1:-1));
+  };
+  full.onclick = e => {
+    if (e.detail && suppress) { suppress = false; return; }
+    const article = $("article");
+    const was = dialog.classList.contains("expanded");
+    if (!was) scroll = article.scrollTop;
+    dialog.classList.toggle("expanded",!was);
+    article.scrollTop = was ? scroll : 0;
+    full.focus({preventScroll:true});
+    updateLabel();
+  };
   display(0);
 }
 function show(app) {
