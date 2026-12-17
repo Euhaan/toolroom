@@ -1,0 +1,90 @@
+"use strict";
+const $ = selector => document.querySelector(selector);
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+function icon(parent, app) {
+  const img = add(parent, "img", "", "icon");
+  img.alt = "";
+  img.src = "assets/" + app.icon;
+}
+document.title = studio;
+document.querySelectorAll("[data-studio]").forEach(el => el.textContent = studio);
+const dialog = $("dialog");
+$("#close").onclick = () => dialog.close();
+dialog.onclick = e => {
+  const r = dialog.getBoundingClientRect();
+  if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+};
+function show(app) {
+  const identity = $("#identity");
+  const footer = $(".modal-foot");
+  const panel = $("article");
+  identity.replaceChildren();
+  footer.replaceChildren();
+  panel.replaceChildren();
+  icon(identity, app);
+  const title = add(identity,"div");
+  const heading = add(title,"h2",app.name);
+  heading.id = "app-title";
+  heading.tabIndex = -1;
+  heading.autofocus = true;
+  if (app.version) add(heading,"span","v" + app.version);
+  add(title,"span",app.category,"category");
+  add(panel,"p",app.summary);
+  const overview = add(panel,"div","","overview");
+  if (app.image) {
+    const screen = add(overview,"img","","screen");
+    screen.width = 844;
+    screen.height = 521;
+    screen.src = "assets/" + app.image;
+    screen.alt = app.name + " 프로그램 화면";
+  }
+  const info = add(overview,"div");
+  add(info,"h3","주요 기능");
+  const ul = add(info,"ul");
+  app.features.forEach(text => add(ul,"li",text));
+  const req = add(panel,"div","","requirements");
+  add(req,"h3","지원 환경");
+  add(req,"p",app.requirements);
+  if (!app.downloads.length) add(footer,"p",app.status || "공개 배포 준비 중입니다.","notice");
+  dialog.showModal();
+  panel.scrollTop = 0;
+}
+const filters = ["전체", ...new Set(apps.flatMap(app => app.platforms))];
+function select(platform) {
+  for (const b of $(".filters").children) b.setAttribute("aria-pressed", b.textContent === platform);
+  const visible = apps.filter(app => platform === "전체" || app.platforms.includes(platform));
+  $("#count").textContent = visible.length;
+  $(".cards").replaceChildren();
+  for (const app of visible) {
+    const card = add($(".cards"),"button","","card");
+    card.style.setProperty("--tone",app.color);
+    const top = add(card,"span","","head");
+    icon(top,app);
+    const title = add(top,"span");
+    add(title,"span",app.category,"category");
+    add(title,"strong",app.name);
+    add(top,"span","↗","arrow").ariaHidden = "true";
+    add(card,"span",app.summary,"summary");
+    const bottom = add(card,"span","","bottom");
+    for (const os of app.platforms) add(bottom,"span",os,"tag");
+    add(bottom,"span","자세히 보기","detail");
+    card.setAttribute("aria-haspopup","dialog");
+    card.onclick = () => show(app);
+  }
+}
+for (const p of filters) add($(".filters"),"button",p).onclick = () => select(p);
+select("전체");
+for (const app of apps) {
+  const entry = add($(".updates"),"button");
+  entry.setAttribute("aria-haspopup","dialog");
+  add(entry,"strong",app.name + (app.version ? "  v" + app.version : ""));
+  add(entry,"span",app.update);
+  add(entry,"b","→").ariaHidden = "true";
+  entry.onclick = () => show(app);
+}
