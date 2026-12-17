@@ -27,7 +27,9 @@ p,.summary,li,.updates span{color:#4f5870}
 .cta{justify-content:center;min-height:48px;transition:background .18s,transform .18s}
 .cta:hover{background:#1e39db}
 .cta:active,#close:active{transform:scale(.96)}
-.cta span{font:22px/1 system-ui}
+.glyph{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .2s var(--ease)}
+footer a{gap:8px}
+.modal-foot .cta{gap:12px}
 h2{font-size:30px;letter-spacing:-.065em}
 sup{color:var(--blue);font:700 16px system-ui}
 .filters{gap:2px}
@@ -40,14 +42,15 @@ sup{color:var(--blue);font:700 16px system-ui}
 .cards{animation:welcome .32s var(--ease)}
 .card{animation:appear .28s var(--ease);min-width:0;overflow-wrap:anywhere}
 .card:active{transform:scale(.985)}
-@media(hover:hover){.card:hover{transform:translateY(-4px)}.card:hover .arrow{transform:rotate(8deg)}}
+@media(hover:hover){.card:hover{transform:translateY(-4px)}.updates button:hover .glyph{transform:translateX(3px)}}
 .head,.bottom{width:100%;gap:16px}
 .head,.bottom,.summary,.updates span,p,li{text-wrap:pretty}
 .icon{width:68px;height:68px;border-radius:17px}
 .category{font-size:14px;color:#49516a;font-weight:600}
 .head strong{display:block;font-size:28px;line-height:1.35;letter-spacing:-.06em}
-.arrow{margin-left:auto;background:#ffffffb0;border-radius:100%;font:24px/1 system-ui;display:grid;place-items:center;width:44px;height:44px;transition:transform .22s,background .22s,color .22s}
-.card:hover .arrow{color:white;background:var(--ink)}
+.arrow{margin-left:auto;background:#ffffffda;color:var(--ink);border-radius:50%;display:grid;place-items:center;flex:0 0 44px;height:44px;transition:background .18s,color .18s}
+.arrow .glyph{width:24px;height:24px}
+.card:is(:hover,:focus-visible) .arrow{color:white;background:var(--blue)}
 .summary{font-size:17px;line-height:1.7;margin:20px 0 26px;max-width:390px;color:#34405a}
 .bottom{gap:8px;margin-top:auto;flex-wrap:wrap}
 .tag{padding:4px 12px;font-size:13px;background:#ffffffa8}
@@ -55,7 +58,7 @@ sup{color:var(--blue);font:700 16px system-ui}
 #news,#about{margin-top:72px}
 .updates{margin-top:18px;border-top:1px solid var(--line)}
 .updates button{display:grid;grid-template-columns:155px 1fr auto;gap:22px;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:24px 4px;align-items:center}
-.updates b{font-size:24px}
+.updates b{display:grid;place-items:center;width:44px;height:44px}
 #about p{margin:16px 0;max-width:680px}
 footer{margin-top:64px;border-top:1px solid var(--line);padding:30px 0;font-size:14px}
 body:has(dialog[open]){overflow:hidden}

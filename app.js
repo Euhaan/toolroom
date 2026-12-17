@@ -12,6 +12,25 @@ function icon(parent, app) {
   img.alt = "";
   img.src = "assets/" + app.icon;
 }
+const paths = {
+  diagonal: "M5 19 19 5M6 5h13v13",
+  right: "M4 12h16m-7-7 7 7-7 7",
+  up: "M12 20V4m-7 7 7-7 7 7",
+  down: "M12 4v16m-7-7 7 7 7-7",
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"
+};
+function arrow(parent, direction) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("aria-hidden","true");
+  svg.classList.add("glyph");
+  const path = document.createElementNS(ns,"path");
+  path.setAttribute("d",paths[direction]);
+  svg.append(path);
+  parent.append(svg);
+}
+document.querySelectorAll("[data-arrow]").forEach(el => arrow(el,el.dataset.arrow));
 document.title = studio;
 document.querySelectorAll("[data-studio]").forEach(el => el.textContent = studio);
 const dialog = $("dialog");
@@ -69,7 +88,7 @@ function select(platform) {
     const title = add(top,"span");
     add(title,"span",app.category,"category");
     add(title,"strong",app.name);
-    add(top,"span","↗","arrow").ariaHidden = "true";
+    arrow(add(top,"span","","arrow"),"diagonal");
     add(card,"span",app.summary,"summary");
     const bottom = add(card,"span","","bottom");
     for (const os of app.platforms) add(bottom,"span",os,"tag");
@@ -85,6 +104,6 @@ for (const app of apps) {
   entry.setAttribute("aria-haspopup","dialog");
   add(entry,"strong",app.name + (app.version ? "  v" + app.version : ""));
   add(entry,"span",app.update);
-  add(entry,"b","→").ariaHidden = "true";
+  arrow(add(entry,"b"),"right");
   entry.onclick = () => show(app);
 }
