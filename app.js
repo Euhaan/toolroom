@@ -35,6 +35,11 @@ document.title = studio;
 document.querySelectorAll("[data-studio]").forEach(el => el.textContent = studio);
 const dialog = $("dialog");
 const closeButton = $("#close");
+// 첫 클릭의 포커스는 유지하고, 조작부 연속 클릭이 옆 문단을 선택하는 것만 막는다.
+document.addEventListener("mousedown", event => {
+  if (event.button === 0 && event.detail > 1 &&
+      event.target.closest("button, a[href], summary, .pager")) event.preventDefault();
+});
 function dismiss() {
   if (dialog.classList.contains("expanded")) dialog.querySelector(".preview").click();
   else dialog.close();
