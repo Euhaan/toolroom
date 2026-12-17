@@ -39,6 +39,37 @@ dialog.onclick = e => {
   const r = dialog.getBoundingClientRect();
   if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
 };
+function gallery(parent, app) {
+  const box = add(parent,"div","","gallery");
+  const full = add(box,"a","","preview");
+  full.target = "_blank";
+  full.rel = "noopener noreferrer";
+  const controls = add(box,"div","","switcher");
+  controls.setAttribute("role","group");
+  controls.setAttribute("aria-label","화면 선택");
+  function display(index) {
+    const [platform,file,width,height] = app.screens[index];
+    full.replaceChildren();
+    full.href = "assets/" + file;
+    full.setAttribute("aria-label",app.name + " " + platform + " 화면 크게 보기 (새 탭)");
+    const screen = add(full,"img","","screen");
+    screen.width = width;
+    screen.height = height;
+    screen.src = full.href;
+    screen.alt = app.name + " " + platform + " 시작 화면";
+    const zoom = add(full,"span","","zoom");
+    arrow(zoom,"diagonal");
+    for (const [i,button] of Array.from(controls.children).entries()) {
+      button.setAttribute("aria-pressed",i === index);
+    }
+  }
+  if (app.screens.length > 1) {
+    app.screens.forEach(([platform],i) => {
+      add(controls,"button",platform).onclick = () => display(i);
+    });
+  } else controls.hidden = true;
+  display(0);
+}
 function show(app) {
   const identity = $("#identity");
   const footer = $(".modal-foot");
@@ -56,13 +87,7 @@ function show(app) {
   add(title,"span",app.category,"category");
   add(panel,"p",app.summary);
   const overview = add(panel,"div","","overview");
-  if (app.image) {
-    const screen = add(overview,"img","","screen");
-    screen.width = 844;
-    screen.height = 521;
-    screen.src = "assets/" + app.image;
-    screen.alt = app.name + " 프로그램 화면";
-  }
+  if (app.screens?.length) gallery(overview,app);
   const info = add(overview,"div");
   add(info,"h3","주요 기능");
   const ul = add(info,"ul");
