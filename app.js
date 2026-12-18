@@ -69,7 +69,7 @@ function gallery(parent, app) {
   const dots = add(middle,"div","","dots");
   const next = add(controls,"button","","next");
   const count = app.screens.length;
-  let current = 0, scroll = 0, revision = 0;
+  let current = 0, scroll = 0, dialogScroll = 0, revision = 0;
   // 한 앱의 이미지만 미리 불러온다. 첫 장을 기준으로 버튼 위치를 고정한다.
   const images = app.screens.map(([label,file,width,height]) => {
     const img = new Image(width,height);
@@ -86,39 +86,65 @@ function gallery(parent, app) {
   arrow(prev,"right");
   arrow(next,"right");
   controls.hidden = count < 2;
+  const message = document.createElement("span");
+  message.className = "preview-message";
+  message.setAttribute("role","status");
+  let failed = false;
   async function display(index) {
     const target = (index + count) % count;
     const request = ++revision;
     current = target;
     const screen = images[target];
-    if (full.firstChild && full.firstChild !== screen) {
+    const [label] = app.screens[target];
+    const title = label + "  ·  " + (target+1) + " / " + count;
+    const mark = () => Array.from(dots.children).forEach((b,i) => b.setAttribute("aria-current",i===target));
+    if (screen.complete && !screen.naturalWidth) screen.src = screen.src;
+    if (!full.firstChild || failed) {
+      failed = false;
+      caption.textContent = title;
+      mark();
+      message.textContent = "이미지를 불러오는 중";
+      screen.style.display = "none";
+      full.replaceChildren(message,screen);
+      updateLabel();
+    }
+    if (full.firstChild !== screen) {
+      full.setAttribute("aria-busy","true");
       try {
         await screen.decode();
       } catch {
-        if (request !== revision) return;
-        current = images.indexOf(full.firstChild);
-        caption.textContent = "이미지를 불러오지 못했어요";
+        if (request !== revision || !full.isConnected) return;
+        failed = true;
+        full.removeAttribute("aria-busy");
+        full.replaceChildren(message);
+        caption.textContent = title;
+        mark();
+        updateLabel();
         return;
       }
       if (request !== revision || !full.isConnected) return;
     }
+    full.removeAttribute("aria-busy");
+    screen.style.removeProperty("display");
     // 준비된 그림과 설명을 같은 렌더링 프레임에서 한 번에 바꾼다.
     if (full.firstChild !== screen) full.replaceChildren(screen);
-    const [label] = app.screens[target];
-    caption.textContent = label + "  ·  " + (current+1) + " / " + count;
-    Array.from(dots.children).forEach((b,i) => b.setAttribute("aria-current",i===target));
+    caption.textContent = title;
+    mark();
     updateLabel();
   }
   function updateLabel() {
     const expanded = dialog.classList.contains("expanded");
     full.setAttribute("aria-expanded",expanded);
-    full.setAttribute("aria-label",full.firstChild.alt + (expanded ? " 원래 크기로" : " 크게 보기"));
+    if (failed) message.textContent = "이미지를 불러오지 못했어요 · " + (expanded ? "원래 크기로" : "다시 시도");
+    full.setAttribute("aria-label",full.firstChild === message ? message.textContent :
+      full.firstChild.alt + (expanded ? " 원래 크기로" : " 크게 보기"));
     closeButton.setAttribute("aria-label",expanded ? "확대 화면 닫기" : "닫기");
     closeButton.title = closeButton.getAttribute("aria-label") + " (Esc)";
   }
   app.screens.forEach(([label],i) => {
     const b = add(dots,"button","","dot");
-    b.setAttribute("aria-label",label + " 보기");
+    b.setAttribute("aria-label",(i+1) + " / " + count + " " + label + " 보기");
+    b.title = label;
     b.onclick = () => display(i);
   });
   prev.onclick = () => display(current-1);
@@ -147,15 +173,24 @@ function gallery(parent, app) {
     if (e.detail && suppress) { suppress = false; return; }
     const article = $("article");
     const was = dialog.classList.contains("expanded");
-    if (!was) scroll = article.scrollTop;
+    if (!was && full.firstChild === message) {
+      if (failed) display(current);
+      return;
+    }
+    if (!was) {
+      scroll = article.scrollTop;
+      dialogScroll = dialog.scrollTop;
+    }
     dialog.classList.toggle("expanded",!was);
     article.scrollTop = was ? scroll : 0;
+    dialog.scrollTop = was ? dialogScroll : 0;
     full.focus({preventScroll:true});
     updateLabel();
   };
   display(0);
 }
 function show(app) {
+  dialog.style.setProperty("--tallest",Math.max(...(app.screens || []).map(([, ,w,h]) => h/w),0));
   const identity = $("#identity");
   const footer = $(".modal-foot");
   const panel = $("article");
@@ -182,13 +217,16 @@ function show(app) {
   add(req,"p",app.requirements);
   if (!app.downloads.length) add(footer,"p",app.status || "공개 배포 준비 중입니다.","notice");
   dialog.showModal();
+  dialog.scrollTop = 0;
   panel.scrollTop = 0;
 }
 const filters = ["전체", ...new Set(apps.flatMap(app => app.platforms))];
 function select(platform) {
+  if ($(".filters [aria-pressed=true]")?.textContent === platform) return;
   for (const b of $(".filters").children) b.setAttribute("aria-pressed", b.textContent === platform);
   const visible = apps.filter(app => platform === "전체" || app.platforms.includes(platform));
   $("#count").textContent = visible.length;
+  $("#filter-result").textContent = platform + " 프로그램 " + visible.length + "개";
   $(".cards").replaceChildren();
   for (const app of visible) {
     const card = add($(".cards"),"button","","card");
@@ -197,7 +235,8 @@ function select(platform) {
     icon(top,app);
     const title = add(top,"span");
     add(title,"span",app.category,"category");
-    add(title,"strong",app.name);
+    const name = add(title,"strong",app.name);
+    if (app.availability) add(name,"small",app.availability,"availability");
     arrow(add(top,"span","","arrow"),"diagonal");
     add(card,"span",app.summary,"summary");
     const bottom = add(card,"span","","bottom");
@@ -207,7 +246,11 @@ function select(platform) {
     card.onclick = () => show(app);
   }
 }
-for (const p of filters) add($(".filters"),"button",p).onclick = () => select(p);
+for (const p of filters) {
+  const filter = add($(".filters"),"button",p);
+  filter.setAttribute("aria-controls","program-list");
+  filter.onclick = () => select(p);
+}
 select("전체");
 for (const app of apps) {
   const entry = add($(".updates"),"button");

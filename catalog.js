@@ -44,7 +44,8 @@ const apps = [
     "requirements": "Windows 10·11 x64, .NET 11 Desktop Runtime",
     "update": "긴 영상에서 한 장만 선택해도 양쪽 손잡이를 움직일 수 있어요. 복구 초안과 최근 작업 목록을 관리하는 방식도 개선했어요.",
     "version": "1.1.1",
-    "status": "현재 비공개 배포 중입니다. 이 페이지에서는 설치 파일을 제공하지 않습니다.",
+    "status": "비공개 배포 중으로, 여기서는 설치 파일을 받을 수 없어요.",
+    "availability": "비공개 배포",
     "downloads": []
   },
   {
@@ -85,7 +86,8 @@ const apps = [
     ],
     "requirements": "Android 8.0 이상 · Windows 시제품은 x64, .NET Framework 4.8과 Edge 필요",
     "update": "휴대폰과 PC에서 같은 문서를 읽을 수 있도록 Android 앱과 Windows 시제품을 함께 만들고 있어요.",
-    "status": "현재 개발 중입니다. 공개 다운로드는 아직 지원하지 않습니다.",
+    "status": "아직 개발 중이에요. 공개 다운로드는 준비 중입니다.",
+    "availability": "개발 중",
     "downloads": []
   }
 ];
